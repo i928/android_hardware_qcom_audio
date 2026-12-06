@@ -364,6 +364,18 @@ int audio_extn_utils_send_app_type_cfg(struct audio_device *adev,
     if (!platform_supports_app_type_cfg())
         return -1;
 
+    /*
+     * Internal capture usecases such as speaker-protection VI feedback
+     * (USECASE_AUDIO_SPKR_CALIB_TX) have no stream_in to derive an app
+     * type from; there is nothing to configure, so skip them quietly
+     * instead of logging an error on every speaker start.
+     */
+    if (usecase->type == PCM_CAPTURE && usecase->stream.in == NULL) {
+        ALOGV("%s: no input stream for usecase %d, skipping", __func__,
+              usecase->id);
+        return 0;
+    }
+
     if (usecase->type == PCM_PLAYBACK) {
         ret = derive_playback_app_type_cfg(adev,
                                            usecase,
